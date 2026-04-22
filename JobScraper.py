@@ -93,11 +93,38 @@ class ScraperManager:
         time.sleep(random.uniform(3.0, 5.0)) 
         soup = BeautifulSoup(self.driver.page_source, "html.parser")
         jobs = []
-        for card in soup.find_all("div", class_="base-card")[:limit]:
+        
+        # Khởi tạo bộ nhớ tạm để lọc các job đã cào
+        history_file = "scraped_history.txt"
+        scraped_links = set()
+        try:
+            with open(history_file, "r") as f:
+                scraped_links = set(f.read().splitlines())
+        except FileNotFoundError:
+            pass
+
+        for card in soup.find_all("div", class_="base-card"):
+            if len(jobs) >= limit:
+                break
+                
             link_tag = card.find("a")
             if link_tag and "href" in link_tag.attrs:
                 link = link_tag["href"]
+                
+                # Cắt bỏ phần chuỗi tham số (query) đằng sau dấu '?' để lấy URL gốc
+                base_link = link.split("?")[0]
+                
+                if base_link in scraped_links:
+                    continue # Bỏ qua không quét job này nếu đã có trong lịch sử
+                    
+                # Rút trích thông tin
                 jobs.append(self.get_job_details(link, keyword))
+                
+                # Lưu lại lịch sử chặn lặp cho vĩnh viễn về sau
+                with open(history_file, "a") as f:
+                    f.write(base_link + "\n")
+                scraped_links.add(base_link)
+                
         return jobs
 
 # Hàm phân tích kỹ năng bằng Flair NLP
