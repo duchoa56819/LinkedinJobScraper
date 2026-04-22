@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints
+
+# Scraping data and temp logs
+*.csv
+*.txt
+html_output.txt
+.gradio/
+
+# Credentials (CRITICAL: DO NOT COMMIT)
+credentials.json

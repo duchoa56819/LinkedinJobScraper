@@ -1,0 +1,136 @@
+{
+  "name": "JobScraper to Google Sheets Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 4
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8000/scrape?keyword=Data%20Analyst&location=Vietnam",
+        "method": "GET",
+        "authentication": "none"
+      },
+      "id": "2",
+      "name": "Call JobScraper FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "splitOutItems",
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Split JSON Array",
+      "type": "n8n-nodes-base.itemLists",
+      "typeVersion": 3,
+      "position": [
+        650,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR_GOOGLE_SHEET_ID_HERE>",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Position": "={{ $json.Position }}",
+            "Date": "={{ $json.Date }}",
+            "Work type": "={{ $json[\"Work type\"] }}",
+            "Level": "={{ $json.Level }}",
+            "Title": "={{ $json.Title }}",
+            "Company": "={{ $json.Company }}",
+            "Location": "={{ $json.Location }}",
+            "Link": "={{ $json.Link }}",
+            "Description": "={{ $json.Description }}",
+            "Skill": "={{ $json.Skill ? $json.Skill.join(', ') : '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        850,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "1",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Call JobScraper FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call JobScraper FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Split JSON Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split JSON Array": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}
